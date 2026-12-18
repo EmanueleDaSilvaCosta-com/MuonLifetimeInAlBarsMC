@@ -1,5 +1,7 @@
 data/
 build/
-outplot_plots/
 .vscode/
 __pychache__/
+todo.md
+output_plots/expo_Baseline/
+output_plots/exponential_plots/

@@ -1,10 +1,15 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
+import sys
+import os
+
+sys.path.append(r"C:\Users\Marco\OneDrive\Desktop\Adv Lab\Fondamentali")
+
 import PlotStyle as graf
 
 graf.set_style()
-color = graf.get_colors()
+col = graf.get_colors()
 
 # ==========================================
 # FUNZIONI MATEMATICHE E STATISTICHE
@@ -13,7 +18,7 @@ def constant(x, B):
     return B * np.ones_like(x)
 
 def exponential(x, A, B):
-    return A * np.exp(B * x)
+    return A * np.exp(-x/B)
 
 def linear(x, m, q):
     return m * x + q
@@ -47,16 +52,26 @@ REGISTRO_FUNZIONI = {
 # ISTOGRAMMA
 # ==========================================
 class Histogram:
-    def __init__(self, data, bins=10, range=None):
-        if not range:
-            range = (np.min(data), np.max(data))
+    def __init__(self, data, bins=10, range=None, bin_width=None):
         self.data = np.array(data)
         self.no_entries = len(data)
-        self.bins = bins
-        self.range = range
-        self.width = (self.range[1] - self.range[0]) / self.bins
-        
-        self.bin_values, self.bin_edges = np.histogram(data, bins=self.bins, range=self.range)
+
+        if range is None:
+            self.range = (np.min(data), np.max(data))
+        else:
+            self.range = range
+            
+        if bin_width is not None:
+            self.width = bin_width
+            self.bin_edges = np.arange(self.range[0], self.range[1] + self.width, self.width)
+            self.bins = len(self.bin_edges) - 1
+        else:
+            self.bins = bins
+            self.width = (self.range[1] - self.range[0]) / self.bins
+            self.bin_edges = np.linspace(self.range[0], self.range[1], self.bins + 1)
+
+        self.bin_values, _ = np.histogram(self.data, bins=self.bin_edges)
+
         self.bin_centers = 0.5 * (self.bin_edges[1:] + self.bin_edges[:-1])
         
         self.popt = None
@@ -98,38 +113,48 @@ class Histogram:
         self.popt, self.pcov = curve_fit(modello, x_roi, y_roi, p0=p0, sigma=y_err, absolute_sigma=True)
         return self.popt, self.pcov
 
-    def plot(self, ax=None, label=None, show_fit=True, title="Istogramma"):
+    def plot(self, ax=None, label=None, show_fit=True, title="Istogramma", color=None, xlabel="Value", xlim=None):
         """Disegna l'istogramma, evidenzia l'eventuale ROI e sovrappone il fit"""
         if ax is None:
             ax = plt.gca()
+
+        c = color or col.get("dati", "#084A8D")
         self.ax=ax
-        ax.hist(self.data, bins=self.bins, range=self.range, 
-                color=color.get("dati", "#084A8D"), histtype='stepfilled', alpha=0.7, label=label or 'Tutti i dati')
+
+        ax.hist(self.bin_centers, bins=self.bin_edges, weights=self.bin_values, color=c, histtype='stepfilled', alpha=0.7, label=label or 'Tutti i dati')
         
-        ax.set_xlabel("Value", size=14)
+        ax.set_xlabel(xlabel, size=14)
         ax.set_ylabel("Counts", size=14)
         ax.set_title(title)
+
+        if xlim is not None:
+            ax.set_xlim(xlim)
 
         if self.popt is not None and show_fit:
             x_min, x_max = self.roi
             modello = REGISTRO_FUNZIONI[self.fit_func_name]
             
             dati_roi = self.data[(self.data >= x_min) & (self.data <= x_max)]
-            ax.hist(dati_roi, bins=self.bin_edges, color=color.get("dati", "#084A8D"), 
+            roi_color = color.get("dati", "#084A8D") if isinstance(color, dict) else col.get("dati", "#084A8D")
+            ax.hist(dati_roi, bins=self.bin_edges, color=roi_color, 
                     histtype='stepfilled', alpha=0.9, label='ROI', hatch='///')
 
             x_fit = np.linspace(x_min, x_max, 200)
             y_fit = modello(x_fit, *self.popt)
-            ax.plot(x_fit, y_fit, color=color.get("fit", "#E74C3C"), linewidth=2.5, label=f'{self.fit_func_name.capitalize()} Fit')
+            
+            fit_color = color.get("fit", "#E74C3C") if isinstance(color, dict) else col.get("fit", "#E74C3C")
+            ax.plot(x_fit, y_fit, color=fit_color, linewidth=2.5, label=f'{self.fit_func_name.capitalize()} Fit')
 
             errori = np.sqrt(np.diag(self.pcov))
-            if self.fit_func_name == 'gaussiana':
+    
+            if self.fit_func_name == 'gaussian':
                 testo = f"$\mu$ = {self.popt[1]:.2f} $\pm$ {errori[1]:.2f}\n$\sigma$ = {abs(self.popt[2]):.2f} $\pm$ {errori[2]:.2f}"
             else:
                 testo = "\n".join([f"P{i} = {val:.2f} $\pm$ {err:.2f}" for i, (val, err) in enumerate(zip(self.popt, errori))])
             
+            grid_color = color.get("grid", "gray") if isinstance(color, dict) else col.get("grid", "gray")
             ax.text(0.05, 0.85, testo, transform=ax.transAxes, 
-                    bbox=dict(facecolor='white', alpha=0.9, edgecolor=color.get("grid", "gray")))
+                    bbox=dict(facecolor='white', alpha=0.9, edgecolor=grid_color))
 
         ax.legend()
 
@@ -148,3 +173,12 @@ class Histogram:
             self.ax.legend()
             
         return area, counts, frac
+
+    def subtract_baseline(self, bg_per_bin, clip_negatives=False):
+        """Sottrae la baseline ai conteggi dei bin."""
+
+        self.bin_values = self.bin_values.astype(float) - bg_per_bin
+        if clip_negatives:
+            self.bin_values = np.maximum(self.bin_values, 0)
+        
+        self.no_entries = np.sum(self.bin_values)

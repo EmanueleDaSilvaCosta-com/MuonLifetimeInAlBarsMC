@@ -49,63 +49,6 @@ grid_par = np.asarray(grid_par)
 #print(grid_par)
 #print(len(grid_par))
 
-''' def main(generate=True, run_fit=True, run_analysis=True):
-#     for idx, (tau_plus, tau_minus, R, B, days) in enumerate(grid_par):
-#         row = f"row_{idx}"
-#         data_dir = p.DATA_PAR_MATRIX_DIR / row
-#         out_dir = p.OUTPUT_PAR_MATRIX_DIR / row
-#         log_dir = p.OUTPUT_PAR_MATRIX_DIR / "log" / row
-#         log_dist_dir = log_dir / "Distributions"
-#         log_pull_dir = log_dir / "Pull"
-#         data_dir.mkdir(parents=True, exist_ok=True)
-#         out_dir.mkdir(parents=True, exist_ok=True)
-#         log_dir.mkdir(parents=True, exist_ok=True)
-#         log_dist_dir.mkdir(parents=True, exist_ok=True)
-#         log_pull_dir.mkdir(parents=True, exist_ok=True)
-#
-#         ntot = p.NTOT_DAY * days
-#         B = p.B_DAY * days
-#         A_plus, A_minus = p.A_Values(ntot, p.NO_CHANNELS, tau_plus, tau_minus, B, R)
-#
-#         print("===== RUNNING SIMULATION AND ANALYSIS FOR THE PARAMETER MATRIX =====")
-#         sep = "=" * 72
-#         print("\n" + sep)
-#         print(f"SIMULATION PARAMETERS  |  {row}")
-#         print("-" * 72)
-#         print(f"{'A_plus':>10} {'tau_plus':>10} {'A_minus':>10} {'tau_minus':>11} {'B':>8} {'R':>8} {'Days':>8}")
-#         print("-" * 72)
-#         print(f"{A_plus:>10.2f} {tau_plus:>10.2f} {A_minus:>10.2f} {tau_minus:>11.2f} {B:>8.2f} {R:>8.2f} {int(days):>8d}")
-#         print(sep)
-#
-#         if generate and not (data_dir / "GEN_SPECTRA" / "total_spectra.npy").exists():
-#             Gen_spectra.main(tau_plus, A_plus, tau_minus, A_minus, B, data_dir)
-#
-#         if run_fit:
-#             total_path = data_dir / "GEN_SPECTRA" / "total_spectra.npy"
-#             total_spectra = np.load(total_path)
-#             row_cuts = {
-#                 "cut_baseline": [7.0 * tau_plus],
-#                 "cut_plus": [4.0 * tau_minus],
-#                 "cut_minus": [0.0],
-#             }
-#             tS.fit_spectra(total_spectra, p.ch_min, p.ch_max, cut=None, csv_path=out_dir / "fit_results.csv", corr_path=None, first_plot_path=p.OUTPUT_FIRST_FIT_DIR / "first_fit", title=f"Two exponentials + baseline ({row})", save_first_plot=False)
-#
-#         if run_analysis:
-#             row_true_values = {
-#                 "A_plus": A_plus,
-#                 "tau_plus": tau_plus,
-#                 "A_minus": A_minus,
-#                 "tau_minus": tau_minus,
-#                 "B": B,
-#                 "R": R,
-#             }
-#             if idx%50 == 0:
-#                 save_plot = True
-#             else:
-#                 save_plot = False
-#             Analysis.main(csv_path=out_dir / "fit_results.csv", true_values=row_true_values, out_dir=log_dir, dist_dir=log_dist_dir, pull_dir=log_pull_dir, save_plot=save_plot,)
-'''
-
 def _flush_summary(buffer, csv_path):
     if not buffer:
         return
@@ -117,7 +60,7 @@ def _flush_summary(buffer, csv_path):
 
 
 # def main(generate=True, run_fit=True, run_analysis=True, save_every=50, plot_every=200):
-def main(generate=True, run_fit=True, run_analysis=True, save_every=10, plot_every=200, n_jobs=4):
+def main(generate=True, run_fit=True, run_analysis=True, save_every=10, plot_every=200, n_jobs=None):
     if n_jobs is None:
         n_jobs = max(1, (os.cpu_count() or 2) - 2)
     log_root = p.OUTPUT_PAR_MATRIX_DIR / "log"

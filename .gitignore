@@ -14,4 +14,4 @@ output_plots/total_spectra/Cut_analysis
 output_plots/total_spectra/Distributions
 output_plots/total_spectra/First_fit
 output_plots/total_spectra/Pull
-scripts/Total_Spectra/Final_plots.py
+output_plots/total_spectra/Par_matrices/log/merged_fit_results.pkl
